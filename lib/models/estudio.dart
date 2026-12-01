@@ -90,13 +90,19 @@ class Estudio {
   /// filas que todavía no migraron. PostgREST puede devolver el array como
   /// `List` o como literal de Postgres (`"{Yoga,Barre}"`), igual que
   /// `galeria_urls`; cubrimos los dos casos.
+  ///
+  /// Siempre devuelve una lista NUEVA y modificable: el panel la usa como
+  /// estado del diálogo y la edita en el lugar (`CategoriasChecklist
+  /// .aplicarToggle`). Con `const []` para la clase sin categorías, tildar
+  /// cualquiera tiraba "Cannot remove from a constant list" (Sentry
+  /// FLUTTER-Q, 1/12/2026).
   static List<String> parseCategorias(Map<String, dynamic> map) {
     final raw = map['categorias'];
     final parsed = _parseStringList(raw);
     if (parsed.isNotEmpty) return parsed;
 
     final legacy = map['categoria']?.toString().trim() ?? '';
-    return legacy.isEmpty ? const [] : [legacy];
+    return legacy.isEmpty ? <String>[] : [legacy];
   }
 
   static List<String> _parseStringList(dynamic raw) {
@@ -108,7 +114,7 @@ class Estudio {
     }
     if (raw is String) {
       var s = raw.trim();
-      if (s.isEmpty || s == '{}') return const [];
+      if (s.isEmpty || s == '{}') return <String>[];
       if (s.startsWith('{') && s.endsWith('}')) {
         s = s.substring(1, s.length - 1);
       }
@@ -118,7 +124,7 @@ class Estudio {
           .where((e) => e.isNotEmpty)
           .toList();
     }
-    return const [];
+    return <String>[];
   }
 
   Map<String, dynamic> toMap() {

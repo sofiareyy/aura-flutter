@@ -1,6 +1,7 @@
 // Los chips de categoría: con servicios de precio fijo llevan el precio
 // adentro; SIN servicios (todos los estudios de hoy) se ven exactamente como
 // siempre, sin precio pegado ni ícono.
+import 'package:aura_app/models/estudio.dart';
 import 'package:aura_app/widgets/categorias_checklist.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,5 +114,43 @@ void main() {
     );
     expect(w.etiquetaDe('Sauna'), 'Sauna · 14 cr');
     expect(w.etiquetaDe('Yoga'), 'Yoga');
+  });
+
+  // Sentry FLUTTER-Q (1/12/2026): editar una clase SIN categorías y tildar
+  // una tiraba "Cannot remove from a constant list". El diálogo arma su
+  // estado con Estudio.parseCategorias y lo edita en el lugar.
+  group('editar una clase sin categorías (FLUTTER-Q)', () {
+    const sinCategorias = <Map<String, dynamic>>[
+      {'categorias': null},
+      {'categorias': <dynamic>[]},
+      {'categorias': '{}'},
+      {'categorias': ''},
+      {'categorias': null, 'categoria': ''},
+      {},
+    ];
+    const precios = {'Sauna': 14};
+
+    for (final fila in sinCategorias) {
+      test('fila $fila: tildar, destildar y tildar un servicio', () {
+        final cats = Estudio.parseCategorias(fila);
+        expect(cats, isEmpty);
+        CategoriasChecklist.aplicarToggle(cats, 'Yoga', true,
+            precios: precios);
+        expect(cats, ['Yoga']);
+        CategoriasChecklist.aplicarToggle(cats, 'Yoga', false,
+            precios: precios);
+        expect(cats, isEmpty);
+        CategoriasChecklist.aplicarToggle(cats, 'Sauna', true,
+            precios: precios);
+        expect(cats, ['Sauna']);
+      });
+    }
+
+    test('dos clases sin categorías no comparten la lista', () {
+      final a = Estudio.parseCategorias({});
+      final b = Estudio.parseCategorias({});
+      CategoriasChecklist.aplicarToggle(a, 'Yoga', true, precios: const {});
+      expect(b, isEmpty);
+    });
   });
 }
