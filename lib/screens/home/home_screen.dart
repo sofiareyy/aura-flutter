@@ -26,6 +26,7 @@ import '../../widgets/foto_red.dart';
 import '../../widgets/titulo_seccion.dart';
 import '../../widgets/organizadores_links.dart';
 import '../../widgets/aura_skeleton.dart';
+import '../../widgets/como_nos_conociste.dart';
 import '../../widgets/registro_muro.dart';
 import '../../utils/categoria_de_clase.dart';
 
@@ -91,7 +92,11 @@ class _HomeScreenState extends State<HomeScreen> {
     _cargar();
     _checkBannerDismissed();
     _restaurarUbicacionSiPermitida();
-    _maybeMostrarBono();
+    // Primero el cartel del bono y después, si corresponde, "¿Cómo nos
+    // conociste?": nunca dos ventanas a la vez.
+    _maybeMostrarBono().then((_) {
+      if (mounted) ComoNosConociste.preguntarSiCorresponde(context);
+    });
   }
 
   /// Cartel del bono de bienvenida: la primera vez que abre el home teniendo

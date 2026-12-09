@@ -19,7 +19,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.57.4'
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const CLAVE = (Deno.env.get('KUMALY_CLAVE_ENTRADA') ?? '').trim()
-const TOPE_CUERPO = 64 * 1024
+const TOPE_CUERPO = 512 * 1024 // 9/12: la lista de clases de un mes ronda los 60 KB
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
 

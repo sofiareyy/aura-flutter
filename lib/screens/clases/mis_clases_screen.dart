@@ -23,6 +23,7 @@ import '../../services/admin_service.dart';
 import '../../widgets/ancho_maximo.dart';
 import '../../utils/textos_apagar_horario.dart';
 import '../../utils/superposicion_clases.dart';
+import 'tipos_clase_screen.dart';
 
 const String _kPrefsClasesGridView = 'mis_clases_grid_view';
 const String _kPrefsClasesShowPast = 'mis_clases_show_past';
@@ -494,6 +495,12 @@ class _MisClasesScreenState extends State<MisClasesScreen> {
   /// Acciones exclusivas de admin/dueña: borrar clases, workshops, grillas,
   /// avisos, datos bancarios, gestión de accesos, precio libre.
   bool get _puedeEditar => _studio && !_esProfe;
+
+  /// 9/12/2026: las clases de este estudio las crea la integración con
+  /// Kumaly. No se cargan clases ni grilla a mano (la base lo impide igual,
+  /// `clases_guard_kumaly`); sí workshops. Foto y categoría van por tipo de
+  /// clase, en [TiposClaseScreen].
+  bool get _clasesDesdeKumaly => _estudio?['clases_desde_kumaly'] == true;
 
   /// Opción A: crear y editar clases individuales. Lo puede hacer cualquiera
   /// del panel del estudio, incluida la profe. El backend (RLS + trigger)
@@ -1058,6 +1065,17 @@ class _MisClasesScreenState extends State<MisClasesScreen> {
   /// Antes "avisar" solo estaba en el submenú de cada clase, que es donde
   /// nadie lo buscaba. Ahora vive al lado de "nueva clase", que es el lugar
   /// al que el estudio va cuando quiere hacer algo.
+  Future<void> _abrirTiposClase() async {
+    final estudioId = (_estudio?['id'] as num?)?.toInt();
+    if (estudioId == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TiposClaseScreen(estudio: _estudio!),
+      ),
+    );
+    if (mounted) await _load();
+  }
+
   Future<void> _abrirMenuCrear() async {
     if (!_puedeGestionarClases) return;
     await showModalBottomSheet<void>(
@@ -1080,14 +1098,24 @@ class _MisClasesScreenState extends State<MisClasesScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            _OpcionTile(
-              icon: Icons.add_circle_outline,
-              label: 'Nueva clase',
-              onTap: () {
-                Navigator.pop(ctx);
-                _openForm();
-              },
-            ),
+            if (!_clasesDesdeKumaly)
+              _OpcionTile(
+                icon: Icons.add_circle_outline,
+                label: 'Nueva clase',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openForm();
+                },
+              ),
+            if (_clasesDesdeKumaly && _puedeEditar)
+              _OpcionTile(
+                icon: Icons.photo_library_outlined,
+                label: 'Fotos y categorías de tus clases',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _abrirTiposClase();
+                },
+              ),
             // Workshops, grillas y avisos son solo de admin/dueña. La profe
             // (Opción A) solo carga clases individuales.
             if (_puedeEditar) ...[
@@ -1099,14 +1127,15 @@ class _MisClasesScreenState extends State<MisClasesScreen> {
                   _openForm(null, 'workshop');
                 },
               ),
-              _OpcionTile(
-                icon: Icons.grid_view_rounded,
-                label: 'Crear grilla',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _openGridForm();
-                },
-              ),
+              if (!_clasesDesdeKumaly)
+                _OpcionTile(
+                  icon: Icons.grid_view_rounded,
+                  label: 'Crear grilla',
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _openGridForm();
+                  },
+                ),
               _OpcionTile(
                 icon: Icons.campaign_outlined,
                 label: 'Mandar aviso',
@@ -4228,7 +4257,7 @@ class _MisClasesScreenState extends State<MisClasesScreen> {
             ),
             const Spacer(),
             if (_puedeGestionarClases) ...[
-              if (_puedeEditar)
+              if (_puedeEditar && !_clasesDesdeKumaly)
                 IconButton(
                   onPressed: _openGridForm,
                   icon: const Icon(Icons.grid_view_rounded),
@@ -4950,7 +4979,7 @@ class _MisClasesScreenState extends State<MisClasesScreen> {
                                 color: AppColors.primary,
                                 tooltip: 'Seleccionar',
                               ),
-                            if (_puedeEditar)
+                            if (_puedeEditar && !_clasesDesdeKumaly)
                               IconButton(
                                 onPressed: _openGridForm,
                                 icon: const Icon(Icons.grid_view_rounded),
